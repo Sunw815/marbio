@@ -1,0 +1,169 @@
+# Marine Biodiversity Grid Configuration
+# ========================================
+
+# Grid resolution (degrees)
+grid:
+  resolution: 1.0
+  lon_min: -180.0
+  lon_max: 180.0
+  lat_min: -90.0
+  lat_max: 90.0
+
+# Depth bands in meters [min, max)
+depth_bands:
+  - name: "epipelagic"
+    min_depth: 0
+    max_depth: 50
+  - name: "mesopelagic_upper"
+    min_depth: 50
+    max_depth: 200
+  - name: "mesopelagic_lower"
+    min_depth: 200
+    max_depth: 1000
+
+# Time window for OBIS occurrences
+time_window:
+  start_date: "1990-01-01"
+  end_date: "2020-12-31"
+
+# OBIS configuration
+obis:
+  # Data access page for discovering download links
+  access_page_url: "https://obis.org/data/access/"
+  api_base_url: "https://api.obis.org/v3"
+  # Preferred format: geoparquet, parquet, or tsv
+  preferred_format: "parquet"
+  # Chunk size for streaming downloads (bytes)
+  download_chunk_size: 8388608  # 8MB
+  # Cache file for resolved URLs
+  url_cache_file: "data/raw/obis_url_cache.json"
+
+# WOA23 configuration
+woa23:
+  # NCEI data access page
+  base_url: "https://www.ncei.noaa.gov/thredds-ocean/fileServer/woa23/DATA"
+  # Variables to download (with their WOA codes)
+  variables:
+    temperature:
+      code: "t"
+      name: "temperature"
+      unit: "°C"
+    salinity:
+      code: "s"
+      name: "salinity"
+      unit: "PSU"
+    dissolved_oxygen:
+      code: "o"
+      name: "dissolved_oxygen"
+      unit: "mL/L"
+    nitrate:
+      code: "n"
+      name: "nitrate"
+      unit: "µmol/kg"
+    phosphate:
+      code: "p"
+      name: "phosphate"
+      unit: "µmol/kg"
+    silicate:
+      code: "i"
+      name: "silicate"
+      unit: "µmol/kg"
+  # Time period for climatology
+  climatology_period: "decav91C0"  # 1991-2020 decadal average
+  # Grid resolution code
+  grid_resolution: "01"  # 1 degree
+
+# GLODAP configuration (optional)
+glodap:
+  enabled: false
+  doi_url: "https://doi.org/10.25921/zyrq-ht66"
+  variables:
+    - "phtsinsitutp"  # pH in situ
+    - "tco2"          # DIC (total dissolved inorganic carbon)
+    - "talk"          # Total alkalinity
+
+# PANGAEA configuration (optional validation data)
+pangaea:
+  enabled: false
+  oai_endpoint: "http://ws.pangaea.de/oai/provider"
+  search_keywords:
+    - "marine biodiversity"
+    - "species richness"
+  max_datasets: 5
+
+# BCO-DMO ERDDAP configuration (optional validation data)
+bcodmo:
+  enabled: false
+  erddap_url: "https://erddap.bco-dmo.org/erddap"
+  dataset_catalog: "https://erddap.bco-dmo.org/erddap/tabledap/allDatasets.csv"
+  max_datasets: 5
+
+# Processing configuration
+processing:
+  # DuckDB settings
+  duckdb:
+    memory_limit: "8GB"
+    threads: 4
+  # Minimum records per grid cell for inclusion
+  min_records_per_cell: 1
+  # Taxonomic filtering
+  taxonomy:
+    # Require species rank when available
+    require_species_rank: true
+    # Fallback: use binomial pattern matching if taxonRank not reliable
+    binomial_pattern: "^[A-Z][a-z]+ [a-z]+$"
+    # Exclude these rank values (case-insensitive)
+    excluded_ranks:
+      - "KINGDOM"
+      - "PHYLUM"
+      - "CLASS"
+      - "ORDER"
+      - "FAMILY"
+      - "GENUS"
+      - "SUBSPECIES"
+      - "VARIETY"
+
+# Modeling configuration
+modeling:
+  # Target variable
+  target: "S_total"
+  # Transform target (log1p recommended for count data)
+  transform_target: "log1p"
+  # Covariates
+  covariates:
+    - "T_mean"
+    - "S_mean"
+    - "O2_mean"
+    - "NO3_mean"
+    - "PO4_mean"
+    - "Si_mean"
+    - "log_n_records"  # sampling effort covariate
+  # Spatial cross-validation block size (degrees)
+  cv_block_size: 10.0
+  # Number of CV folds
+  n_folds: 5
+  # Random forest settings
+  random_forest:
+    n_estimators: 200
+    max_depth: 15
+    min_samples_leaf: 5
+    random_state: 42
+  # GAM settings
+  gam:
+    n_splines: 20
+    lam: 0.6
+
+# Output paths
+paths:
+  raw_data: "data/raw"
+  processed_data: "data/processed"
+  figures: "outputs/figures"
+  models: "outputs/models"
+  reports: "reports"
+
+# Logging
+logging:
+  level: "INFO"
+  format: "%(asctime)s | %(levelname)-8s | %(name)s | %(message)s"
+  file: "logs/pipeline.log"
+
